@@ -172,17 +172,31 @@ The Air has no fan, so it slows down when it gets hot.
 
 ## Licences
 
+From 0.10.11 every licence below is inside the app too: in Finder, right-click DropDeck, choose
+**Show Package Contents** and open `Contents/Resources`.
+
 - **DropDeck** is free to download and use. Its source code isn't public.
 - **projectM:** DropDeck includes libprojectM 4.1.8 (LGPL-2.1) with DropDeck's changes, linked
   dynamically: it's `DropDeck.app/Contents/Frameworks/libprojectM-4.4.dylib` and can be
   replaced. Each release has its complete source with those changes attached
   (`projectm-4.1.8-dropdeck-source.tar.gz`). The changes on their own, and the script that applies
   them and builds the library, are in [`projectm/`](projectm/). The licence is in
-  [`LICENSES/projectM-LGPL-2.1.txt`](LICENSES/projectM-LGPL-2.1.txt).
-- **Audiowide font** (the DROPDECK name) by Astigmatic, under the SIL Open Font License 1.1:
-  [`LICENSES/Audiowide-OFL.txt`](LICENSES/Audiowide-OFL.txt), also inside the app.
+  [`LICENSES/projectM-LGPL-2.1.txt`](LICENSES/projectM-LGPL-2.1.txt), and those of the two parts
+  it includes, hlslparser and projectm-eval (both MIT), in
+  [`LICENSES/projectM-hlslparser-MIT.txt`](LICENSES/projectM-hlslparser-MIT.txt) and
+  [`LICENSES/projectM-eval-MIT.txt`](LICENSES/projectM-eval-MIT.txt).
+- **Fonts**, all under the SIL Open Font License 1.1: Audiowide by Astigmatic (the DROPDECK name),
+  [`LICENSES/Audiowide-OFL.txt`](LICENSES/Audiowide-OFL.txt); Electrolize by Cyreal (the
+  controls), [`LICENSES/Electrolize-OFL.txt`](LICENSES/Electrolize-OFL.txt); Space Mono by the
+  Space Mono Project Authors (labels and readouts),
+  [`LICENSES/SpaceMono-OFL.txt`](LICENSES/SpaceMono-OFL.txt); and Goldman by the Goldman Project
+  Authors (TAKE, BREAKDOWN, DROP, QUIT, STOP OUTPUT, MANUAL | AUTO and the line under the logo),
+  [`LICENSES/Goldman-OFL.txt`](LICENSES/Goldman-OFL.txt).
 - **Phosphor Icons** (the icons) under the MIT licence:
-  [`LICENSES/Phosphor-Icons-MIT.txt`](LICENSES/Phosphor-Icons-MIT.txt), also inside the app.
+  [`LICENSES/Phosphor-Icons-MIT.txt`](LICENSES/Phosphor-Icons-MIT.txt).
+- **Rust libraries:** DropDeck is built with open-source Rust libraries, most under the MIT or
+  Apache 2.0 licence. Every one is listed with its copyright notice and licence inside the app, in
+  `Contents/Resources/Rust-Libraries-Licences.txt`.
 - **Textures and presets:** the texture pack inside the app, and the Cream of the Crop presets the
   welcome screen points to, come from the projectM project. Per projectM, MilkDrop presets were
   released freely by their authors and are treated as public domain.
