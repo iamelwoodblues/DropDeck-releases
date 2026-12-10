@@ -181,10 +181,16 @@ From 0.10.11 every licence below is inside the app too: in Finder, right-click D
   replaced. Each release has its complete source with those changes attached
   (`projectm-4.1.8-dropdeck-source.tar.gz`). The changes on their own, and the script that applies
   them and builds the library, are in [`projectm/`](projectm/). The licence is in
-  [`LICENSES/projectM-LGPL-2.1.txt`](LICENSES/projectM-LGPL-2.1.txt), and those of the two parts
-  it includes, hlslparser and projectm-eval (both MIT), in
-  [`LICENSES/projectM-hlslparser-MIT.txt`](LICENSES/projectM-hlslparser-MIT.txt) and
-  [`LICENSES/projectM-eval-MIT.txt`](LICENSES/projectM-eval-MIT.txt).
+  [`LICENSES/projectM-LGPL-2.1.txt`](LICENSES/projectM-LGPL-2.1.txt), and those of the parts it
+  includes: hlslparser, projectm-eval and glm (MIT), in
+  [`LICENSES/projectM-hlslparser-MIT.txt`](LICENSES/projectM-hlslparser-MIT.txt),
+  [`LICENSES/projectM-eval-MIT.txt`](LICENSES/projectM-eval-MIT.txt) and
+  [`LICENSES/projectM-glm-MIT.txt`](LICENSES/projectM-glm-MIT.txt); SOIL2, which loads the
+  textures (public domain, with two parts under MIT and Apache 2.0), in
+  [`LICENSES/projectM-SOIL2-Licences.txt`](LICENSES/projectM-SOIL2-Licences.txt); and MilkDrop's FFT
+  code (Nullsoft's BSD licence), in
+  [`LICENSES/projectM-MilkDrop-FFT-BSD.txt`](LICENSES/projectM-MilkDrop-FFT-BSD.txt). glm's, SOIL2's
+  and the FFT's are inside the app from 0.10.12.
 - **Fonts**, all under the SIL Open Font License 1.1: Audiowide by Astigmatic (the DROPDECK name),
   [`LICENSES/Audiowide-OFL.txt`](LICENSES/Audiowide-OFL.txt); Electrolize by Cyreal (the
   controls), [`LICENSES/Electrolize-OFL.txt`](LICENSES/Electrolize-OFL.txt); Space Mono by the
