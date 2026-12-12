@@ -23,7 +23,7 @@ The [wiki](https://github.com/iamelwoodblues/DropDeck-releases/wiki) explains ev
 
 ### 1. Download the app
 
-1. Download `DropDeck-<version>-macOS-AppleSilicon.zip` from the
+1. Download DropDeck from the
    [latest release](https://github.com/iamelwoodblues/DropDeck-releases/releases/latest).
 2. Double-click it to unzip, and drag **DropDeck** to your Applications folder.
 3. Open it. DropDeck isn't notarised by Apple yet, so the first time macOS refuses to open it.
