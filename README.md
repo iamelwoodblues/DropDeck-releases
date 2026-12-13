@@ -4,10 +4,9 @@
 
 <p align="center"><strong>Live MilkDrop visuals for your Mac, run like a VJ desk.</strong></p>
 
-DropDeck plays MilkDrop / projectM presets fullscreen on a second screen, such as a projector
-or a TV over HDMI, while you control everything from your MacBook. Line up the next visual in
-**Preview**, then **Take** it to the audience on the beat. Or switch on **Auto** and let it
-follow the music.
+DropDeck is a high performance control studio for vintage MilkDrop and projectM presets that
+were once supplied with Winamp. DropDeck is built to display and control incredible visuals,
+lights and effects quickly and easily for your next party, set or performance.
 
 ![DropDeck with presets playing in Preview and PROGRAM, and the preset browser below](images/preview.png)
 
