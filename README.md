@@ -2,7 +2,7 @@
 
 <h1 align="center">DropDeck</h1>
 
-<p align="center"><strong>Live MilkDrop visuals for your Mac, run like a VJ desk.</strong></p>
+<p align="center"><strong>Live control studio for MilkDrop visuals</strong></p>
 
 DropDeck is a high performance control studio for vintage MilkDrop and projectM presets that
 were once supplied with Winamp. DropDeck is built to display and control incredible visuals,
