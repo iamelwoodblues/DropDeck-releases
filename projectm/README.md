@@ -10,6 +10,8 @@ changes:
 - `projectm_opengl_feedback_texture`: exposes the preset's feedback image, so pads and Melt
   overlays can be drawn into it
 - `projectm_set_motion_speed`: scales per-frame warp motion and decay (the speed control)
+- `projectm_set_texture_home`: looks for a preset's textures in its own pack first, nearest folder first,
+  so two packs can each have a picture of the same name
 - a thread-local random generator in the expression evaluator, so two instances can run side by
   side
 

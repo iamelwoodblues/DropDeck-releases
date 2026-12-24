@@ -1,8 +1,27 @@
 diff --git a/src/api/include/projectM-4/parameters.h b/src/api/include/projectM-4/parameters.h
-index 2d9c70c..b00955e 100644
+index 2d9c70c..e7d4868 100644
 --- a/src/api/include/projectM-4/parameters.h
 +++ b/src/api/include/projectM-4/parameters.h
-@@ -263,6 +263,20 @@ PROJECTM_EXPORT bool projectm_get_preset_locked(projectm_handle instance);
+@@ -45,6 +45,18 @@ PROJECTM_EXPORT void projectm_set_texture_search_paths(projectm_handle instance,
+                                                        const char** texture_search_paths,
+                                                        size_t count);
+ 
++/**
++ * @brief Sets the folders the next preset's textures are looked for in before the search paths, nearest first.
++ *
++ * Call it before each preset load. Textures are found by name, so the pack a preset came with goes here: a texture another pack
++ * has by the same name is then never taken in its place. Nothing is cleared or reloaded.
++ *
++ * @param instance The projectM instance handle.
++ * @param paths The folders, each searched with its subfolders.
++ * @param count The number of folders in the list.
++ */
++PROJECTM_EXPORT void projectm_set_texture_home(projectm_handle instance, const char** paths, size_t count);
++
+ /**
+  * @brief Sets the beat sensitivity.
+  *
+@@ -263,6 +275,20 @@ PROJECTM_EXPORT bool projectm_get_preset_locked(projectm_handle instance);
   * @param width New viewport width in pixels.
   * @param height New viewport height in pixels.
   */
@@ -154,14 +173,28 @@ index ba06a14..dea33ce 100644
      {
          m_filename = filename;
 diff --git a/src/libprojectM/ProjectM.cpp b/src/libprojectM/ProjectM.cpp
-index 88fa014..034ed77 100644
+index 88fa014..a5b5901 100644
 --- a/src/libprojectM/ProjectM.cpp
 +++ b/src/libprojectM/ProjectM.cpp
-@@ -90,7 +90,52 @@ void ProjectM::ResetTextures()
+@@ -83,14 +83,67 @@ void ProjectM::SetTexturePaths(std::vector<std::string> texturePaths)
+ {
+     m_textureSearchPaths = std::move(texturePaths);
      m_textureManager = std::make_unique<Renderer::TextureManager>(m_textureSearchPaths);
++    m_textureManager->SetHome(m_textureHome);
++}
++
++void ProjectM::SetTextureHome(std::vector<std::string> folders)
++{
++    m_textureHome = std::move(folders);
++    m_textureManager->SetHome(m_textureHome);
  }
  
--void ProjectM::RenderFrame()
+ void ProjectM::ResetTextures()
+ {
+     m_textureManager = std::make_unique<Renderer::TextureManager>(m_textureSearchPaths);
++    m_textureManager->SetHome(m_textureHome);
++}
++
 +void ProjectM::SetFrameTime(double secondsSinceFirstFrame)
 +{
 +    if (m_timeKeeper)
@@ -205,13 +238,14 @@ index 88fa014..034ed77 100644
 +        *height = texture->Height();
 +    }
 +    return texture->TextureID();
-+}
-+
+ }
+ 
+-void ProjectM::RenderFrame()
 +void ProjectM::RenderFrame(uint32_t targetFramebufferObject)
  {
      // Don't render if window area is zero.
      if (m_windowWidth == 0 || m_windowHeight == 0)
-@@ -166,8 +211,7 @@ void ProjectM::RenderFrame()
+@@ -166,8 +219,7 @@ void ProjectM::RenderFrame()
      // ToDo: Call the to-be-implemented render method in Renderer
      m_activePreset->RenderFrame(audioData, renderContext);
  
@@ -221,7 +255,7 @@ index 88fa014..034ed77 100644
      glViewport(0, 0, renderContext.viewportSizeX, renderContext.viewportSizeY);
  
  #ifdef USE_GLES
-@@ -449,6 +493,7 @@ auto ProjectM::GetRenderContext() -> Renderer::RenderContext
+@@ -449,6 +501,7 @@ auto ProjectM::GetRenderContext() -> Renderer::RenderContext
      ctx.aspectY = (m_windowWidth > m_windowHeight) ? static_cast<float>(m_windowHeight) / static_cast<float>(m_windowWidth) : 1.0f;
      ctx.invAspectX = 1.0f / ctx.aspectX;
      ctx.invAspectY = 1.0f / ctx.aspectY;
@@ -230,11 +264,19 @@ index 88fa014..034ed77 100644
      ctx.perPixelMeshY = static_cast<int>(m_meshY);
      ctx.textureManager = m_textureManager.get();
 diff --git a/src/libprojectM/ProjectM.hpp b/src/libprojectM/ProjectM.hpp
-index b84e293..23c98dd 100644
+index b84e293..fefc58b 100644
 --- a/src/libprojectM/ProjectM.hpp
 +++ b/src/libprojectM/ProjectM.hpp
-@@ -101,7 +101,29 @@ public:
+@@ -99,9 +99,37 @@ public:
+      */
+     void SetTexturePaths(std::vector<std::string> texturePaths);
  
++    /**
++     * @brief Sets the folders the next preset's textures are looked for in first, nearest first.
++     * @param folders The folders, each searched with its subfolders.
++     */
++    void SetTextureHome(std::vector<std::string> folders);
++
      void ResetTextures();
  
 -    void RenderFrame();
@@ -264,7 +306,7 @@ index b84e293..23c98dd 100644
  
      void SetBeatSensitivity(float sensitivity);
  
-@@ -187,6 +209,7 @@ private:
+@@ -187,6 +215,7 @@ private:
      uint32_t m_meshX{32};              //!< Per-point mesh horizontal resolution.
      uint32_t m_meshY{24};              //!< Per-point mesh vertical resolution.
      uint32_t m_targetFps{35};          //!< Target frames per second.
@@ -272,11 +314,31 @@ index b84e293..23c98dd 100644
      uint32_t m_windowWidth{0};            //!< EvaluateFrameData window width. If 0, nothing is rendered.
      uint32_t m_windowHeight{0};           //!< EvaluateFrameData window height. If 0, nothing is rendered.
      double m_presetDuration{30.0};   //!< Preset duration in seconds.
+@@ -200,6 +229,7 @@ private:
+     float m_previousFrameVolume{};   //!< Volume in previous frame, used for hard cuts.
+ 
+     std::vector<std::string> m_textureSearchPaths; ///!< List of paths to search for texture files
++    std::vector<std::string> m_textureHome;        ///!< The folders the preset's own textures are in, searched first
+ 
+     /** Timing information */
+     int m_frameCount{0}; //!< Rendered frame count since start
 diff --git a/src/libprojectM/ProjectMCWrapper.cpp b/src/libprojectM/ProjectMCWrapper.cpp
-index d58f123..422833a 100644
+index d58f123..4cd8e47 100644
 --- a/src/libprojectM/ProjectMCWrapper.cpp
 +++ b/src/libprojectM/ProjectMCWrapper.cpp
-@@ -171,6 +171,36 @@ void projectm_opengl_render_frame(projectm_handle instance)
+@@ -127,6 +127,11 @@ void projectm_set_texture_search_paths(projectm_handle instance,
+     projectMInstance->SetTexturePaths(texturePaths);
+ }
+ 
++void projectm_set_texture_home(projectm_handle instance, const char** paths, size_t count)
++{
++    handle_to_instance(instance)->SetTextureHome(std::vector<std::string>(paths, paths + count));
++}
++
+ void projectm_reset_textures(projectm_handle instance)
+ {
+     auto projectMInstance = handle_to_instance(instance);
+@@ -171,6 +176,36 @@ void projectm_opengl_render_frame(projectm_handle instance)
      projectMInstance->RenderFrame();
  }
  
@@ -326,6 +388,343 @@ index a5a1f9c..47b52f4 100644
      int perPixelMeshX{64}; //!< Per-pixel/per-vertex mesh X resolution.
      int perPixelMeshY{48}; //!< Per-pixel/per-vertex mesh Y resolution.
  
+diff --git a/src/libprojectM/Renderer/TextureManager.cpp b/src/libprojectM/Renderer/TextureManager.cpp
+index 9def56c..ada603a 100644
+--- a/src/libprojectM/Renderer/TextureManager.cpp
++++ b/src/libprojectM/Renderer/TextureManager.cpp
+@@ -36,6 +36,14 @@ void TextureManager::SetCurrentPresetPath(const std::string&)
+ {
+ }
+ 
++void TextureManager::SetHome(const std::vector<std::string>& folders)
++{
++    m_home = folders;
++    m_homeFiles.clear();
++    m_homeScanned = false;
++    m_resolved.clear();
++}
++
+ TextureSamplerDescriptor TextureManager::GetTexture(const std::string& fullName)
+ {
+     std::string unqualifiedName;
+@@ -114,6 +122,9 @@ void TextureManager::PurgeTextures()
+     // Clear file cache
+     m_scannedTextureFiles.clear();
+     m_filesScanned = false;
++    m_homeFiles.clear();
++    m_homeScanned = false;
++    m_resolved.clear();
+ 
+     // Only purge textures with an age of 2 or higher, so we don't evict textures used by the preset being blended out
+     uint32_t newest = 99999999;
+@@ -172,42 +183,72 @@ auto TextureManager::TryLoadingTexture(const std::string& name) -> TextureSample
+ 
+     ExtractTextureSettings(name, wrapMode, filterMode, unqualifiedName);
+ 
+-    ScanTextures();
+-
+     std::string lowerCaseUnqualifiedName = Utils::ToLower(unqualifiedName);
+-    for (const auto& file : m_scannedTextureFiles)
++    auto resolved = m_resolved.find(lowerCaseUnqualifiedName);
++    if (resolved == m_resolved.end())
+     {
+-        if (file.lowerCaseBaseName != lowerCaseUnqualifiedName)
++        // A placeholder, unless it is found.
++        resolved = m_resolved.emplace(lowerCaseUnqualifiedName, m_placeholderTexture).first;
++        if (auto texture = FindTexture(lowerCaseUnqualifiedName))
+         {
+-            continue;
++            resolved->second = texture;
+         }
++#ifdef DEBUG
++        std::cerr << (resolved->second == m_placeholderTexture ? "Failed to find texture " : "Loaded texture ") << unqualifiedName << std::endl;
++#endif
++    }
+ 
+-        auto texture = LoadTexture(file);
++    return {resolved->second, m_samplers.at({wrapMode, filterMode}), name, unqualifiedName};
++}
+ 
+-        if (texture)
++auto TextureManager::FindTexture(const std::string& lowerCaseName) -> std::shared_ptr<Texture>
++{
++    auto loadFrom = [&](const std::vector<ScannedFile>& files) -> std::shared_ptr<Texture> {
++        for (const auto& file : files)
+         {
+-#ifdef DEBUG
+-            std::cerr << "Loaded texture " << unqualifiedName << std::endl;
+-#endif
+-            return {texture, m_samplers.at({wrapMode, filterMode}), name, unqualifiedName};;
++            if (file.lowerCaseBaseName == lowerCaseName)
++            {
++                if (auto texture = LoadTexture(file))
++                {
++                    m_foundElsewhere[lowerCaseName] = file.filePath;
++                    return texture;
++                }
++            }
++        }
++        return {};
++    };
++
++    // The preset's own pack first, from the folder nearest the preset.
++    ScanHome();
++    for (const auto& files : m_homeFiles)
++    {
++        if (auto texture = loadFrom(files))
++        {
++            m_foundElsewhere.erase(lowerCaseName);
++            return texture;
+         }
+     }
+ 
+-#ifdef DEBUG
+-    std::cerr << "Failed to find texture " << unqualifiedName << std::endl;
+-#endif
++    // Still loaded from the search paths for an earlier preset: no need to look through them all again.
++    auto elsewhere = m_foundElsewhere.find(lowerCaseName);
++    if (elsewhere != m_foundElsewhere.end())
++    {
++        auto loaded = m_textures.find(elsewhere->second);
++        if (loaded != m_textures.end())
++        {
++            return loaded->second;
++        }
++    }
+ 
+-    // Return a placeholder.
+-    return {m_placeholderTexture, m_samplers.at({wrapMode, filterMode}), name, unqualifiedName};
++    ScanTextures();
++    return loadFrom(m_scannedTextureFiles);
+ }
+ 
+ auto TextureManager::LoadTexture(const ScannedFile& file) -> std::shared_ptr<Texture>
+ {
+-    std::string unqualifiedName;
+-
+-    if (m_textures.find(file.lowerCaseBaseName) != m_textures.end())
++    if (m_textures.find(file.filePath) != m_textures.end())
+     {
+-        return m_textures.at(file.lowerCaseBaseName);
++        return m_textures.at(file.filePath);
+     }
+ 
+     int width{};
+@@ -225,81 +266,94 @@ auto TextureManager::LoadTexture(const ScannedFile& file) -> std::shared_ptr<Tex
+     }
+ 
+     uint32_t memoryBytes = width * height * 4; // RGBA, unsigned byte color channels.
+-    auto newTexture = std::make_shared<Texture>(unqualifiedName, tex, GL_TEXTURE_2D, width, height, true);
+-    m_textures[file.lowerCaseBaseName] = newTexture;
+-    m_textureStats.insert({file.lowerCaseBaseName, {memoryBytes}});
++    auto newTexture = std::make_shared<Texture>(file.lowerCaseBaseName, tex, GL_TEXTURE_2D, width, height, true);
++    m_textures[file.filePath] = newTexture;
++    m_textureStats.insert({file.filePath, {memoryBytes}});
+ 
+     return newTexture;
+ }
+ 
+ auto TextureManager::GetRandomTexture(const std::string& randomName) -> TextureSamplerDescriptor
+ {
+-    std::string selectedFilename;
+-
+     std::random_device rndDevice;
+     std::default_random_engine rndEngine(rndDevice());
+ 
+-    ScanTextures();
+-
+     std::string lowerCaseName = Utils::ToLower(randomName);
+ 
+-    if (m_scannedTextureFiles.empty())
+-    {
+-        return {};
+-    }
+-
+     std::string prefix;
+     if (lowerCaseName.length() > 7 && lowerCaseName.at(6) == '_')
+     {
+         prefix = lowerCaseName.substr(7);
+     }
+ 
+-    if (prefix.empty())
+-    {
+-        // Just pick a random index.
+-        std::uniform_int_distribution<size_t> distribution(0, m_scannedTextureFiles.size() - 1);
+-        selectedFilename = m_scannedTextureFiles.at(distribution(rndEngine)).lowerCaseBaseName;
+-    }
+-    else
+-    {
+-
+-        std::vector<ScannedFile> filteredFiles;
+-        auto prefixLength = prefix.length();
+-        std::copy_if(m_scannedTextureFiles.begin(), m_scannedTextureFiles.end(),
+-                     std::back_inserter(filteredFiles),
+-                     [&prefix, prefixLength](const ScannedFile& file) {
+-                         return file.lowerCaseBaseName.substr(0, prefixLength) == prefix;
+-                     });
++    // One of those the name fits (any, without a prefix): in the preset's own pack where it has some, from the folder nearest the preset.
++    auto pick = [&](const std::vector<ScannedFile>& files) -> std::shared_ptr<Texture> {
++        std::vector<const ScannedFile*> fitting;
++        for (const auto& file : files)
++        {
++            if (file.lowerCaseBaseName.compare(0, prefix.length(), prefix) == 0)
++            {
++                fitting.push_back(&file);
++            }
++        }
++        if (fitting.empty())
++        {
++            return {};
++        }
++        std::uniform_int_distribution<size_t> distribution(0, fitting.size() - 1);
++        return LoadTexture(*fitting.at(distribution(rndEngine)));
++    };
+ 
+-        if (!filteredFiles.empty())
++    std::shared_ptr<Texture> texture;
++    ScanHome();
++    for (const auto& files : m_homeFiles)
++    {
++        if ((texture = pick(files)))
+         {
+-            std::uniform_int_distribution<size_t> distribution(0, filteredFiles.size() - 1);
+-            selectedFilename = filteredFiles.at(distribution(rndEngine)).lowerCaseBaseName;
++            break;
+         }
+     }
+-
+-    // If a prefix was set and no file matched, filename can be empty.
+-    if (selectedFilename.empty())
++    if (!texture)
++    {
++        ScanTextures();
++        texture = pick(m_scannedTextureFiles);
++    }
++    if (!texture)
+     {
+         return {};
+     }
+ 
+-    // Use selected filename to load the texture.
+-    auto desc = GetTexture(selectedFilename);
+-
+-    // Create new descriptor with the original "rand00[_prefix]" name.
+-    return {desc.Texture(), desc.Sampler(), randomName, randomName};
++    // A descriptor with the original "rand00[_prefix]" name.
++    return {texture, m_samplers.at({GL_REPEAT, GL_LINEAR}), randomName, randomName};
+ }
+ 
+-void TextureManager::AddTextureFile(const std::string& fileName, const std::string& baseName)
++auto TextureManager::FilesUnder(const std::string& folder) -> std::vector<ScannedFile>
+ {
+-    std::string lowerCaseBaseName = Utils::ToLower(baseName);
+-
+-    ScannedFile file;
+-    file.filePath = fileName;
+-    file.lowerCaseBaseName = lowerCaseBaseName;
++    std::vector<ScannedFile> files;
++    FileScanner fileScanner = FileScanner({folder}, m_extensions);
++    fileScanner.Scan([&files](const std::string& fileName, const std::string& baseName) {
++        files.push_back({fileName, Utils::ToLower(baseName)});
++    });
++
++    auto depth = [](const ScannedFile& file) { return std::count(file.filePath.begin(), file.filePath.end(), '/'); };
++    std::sort(files.begin(), files.end(), [&depth](const ScannedFile& a, const ScannedFile& b) {
++        auto depthA = depth(a);
++        auto depthB = depth(b);
++        return depthA != depthB ? depthA < depthB : a.filePath < b.filePath;
++    });
++    return files;
++}
+ 
+-    m_scannedTextureFiles.push_back(std::move(file));
++void TextureManager::ScanHome()
++{
++    if (!m_homeScanned)
++    {
++        for (const auto& folder : m_home)
++        {
++            m_homeFiles.push_back(FilesUnder(folder));
++        }
++        m_homeScanned = true;
++    }
+ }
+ 
+ void TextureManager::ExtractTextureSettings(const std::string& qualifiedName, GLint& wrapMode, GLint& filterMode, std::string& name)
+@@ -354,10 +408,11 @@ void TextureManager::ScanTextures()
+ {
+     if (!m_filesScanned)
+     {
+-        FileScanner fileScanner = FileScanner(m_textureSearchPaths, m_extensions);
+-
+-        using namespace std::placeholders;
+-        fileScanner.Scan(std::bind(&TextureManager::AddTextureFile, this, _1, _2));
++        for (const auto& path : m_textureSearchPaths)
++        {
++            auto files = FilesUnder(path);
++            m_scannedTextureFiles.insert(m_scannedTextureFiles.end(), files.begin(), files.end());
++        }
+         m_filesScanned = true;
+     }
+ }
+diff --git a/src/libprojectM/Renderer/TextureManager.hpp b/src/libprojectM/Renderer/TextureManager.hpp
+index 388f722..15cc507 100644
+--- a/src/libprojectM/Renderer/TextureManager.hpp
++++ b/src/libprojectM/Renderer/TextureManager.hpp
+@@ -28,6 +28,12 @@ public:
+      */
+     void SetCurrentPresetPath(const std::string& path);
+ 
++    /**
++     * @brief Sets the folders the next preset's textures are looked for in before the search paths.
++     * @param folders The folders, nearest first, each searched with its subfolders.
++     */
++    void SetHome(const std::vector<std::string>& folders);
++
+     /**
+      * @brief Loads a texture and returns a descriptor with the given name.
+      * Resets the texture age to zero.
+@@ -80,11 +86,21 @@ private:
+ 
+     auto TryLoadingTexture(const std::string& name) -> TextureSamplerDescriptor;
+ 
++    /**
++     * Looks for a texture by its name, in the preset's own folders and then in the search paths, and loads it. Null if there is none.
++     */
++    auto FindTexture(const std::string& lowerCaseName) -> std::shared_ptr<Texture>;
++
+     void Preload();
+ 
+     auto LoadTexture(const ScannedFile& file) -> std::shared_ptr<Texture>;
+ 
+-    void AddTextureFile(const std::string& fileName, const std::string& baseName);
++    /**
++     * The texture files under a folder, those nearest its top first and then by name, so the same one is found every time.
++     */
++    auto FilesUnder(const std::string& folder) -> std::vector<ScannedFile>;
++
++    void ScanHome();
+ 
+     static void ExtractTextureSettings(const std::string& qualifiedName, GLint& wrapMode, GLint& filterMode, std::string& name);
+ 
+@@ -92,11 +108,16 @@ private:
+ 
+     std::vector<std::string> m_textureSearchPaths;  //!< Search paths to scan for textures.
+     std::string m_currentPresetDir;                 //!< Path of the current preset to add to the search list.
++    std::vector<std::string> m_home;                //!< The preset's own folders, searched before the search paths, nearest first.
++    std::vector<std::vector<ScannedFile>> m_homeFiles; //!< The texture files in each of them.
++    bool m_homeScanned{false};                      //!< true if they were scanned since last preset load.
++    std::map<std::string, std::shared_ptr<Texture>> m_resolved; //!< What each lower case name stands for, for this preset.
++    std::map<std::string, std::string> m_foundElsewhere; //!< The file each lower case name was last found at in the search paths.
+     std::vector<ScannedFile> m_scannedTextureFiles; //!< The cached list with scanned texture files.
+     bool m_filesScanned{false};                     //!< true if files were scanned since last preset load.
+ 
+     std::shared_ptr<Texture> m_placeholderTexture;                          //!< Texture used if a requested file couldn't be found. A black 1x1 texture.
+-    std::map<std::string, std::shared_ptr<Texture>> m_textures;             //!< All loaded textures, including generated ones.
++    std::map<std::string, std::shared_ptr<Texture>> m_textures;             //!< All loaded textures: generated ones by name, files by path.
+     std::map<std::pair<GLint, GLint>, std::shared_ptr<Sampler>> m_samplers; //!< The four sampler objects for each combination of wrap and filter modes.
+     std::map<std::string, UsageStats> m_textureStats;                       //!< Map with texture stats for user-loaded files.
+     std::vector<std::string> m_randomTextures;
 diff --git a/src/libprojectM/TimeKeeper.cpp b/src/libprojectM/TimeKeeper.cpp
 index 612b0ab..14c0562 100644
 --- a/src/libprojectM/TimeKeeper.cpp
